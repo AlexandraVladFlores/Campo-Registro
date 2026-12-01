@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2f6b3a">
+  <title>Cuentas del Campo</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="barra">
+    <h1>Cuentas del Campo</h1>
+  </header>
+
+  <!-- Aviso de labores atrasadas, de hoy y de mañana -->
+  <button type="button" id="avisoAgenda" class="banner" hidden></button>
+
+  <button type="button" id="avisoClima" class="banner" hidden></button>
+
+  <main>
+
+    <!-- ========== PESTAÑA 1: REGISTRAR ========== -->
+    <section id="vista-registrar" class="vista">
+      <div class="panel">
+        <h2>Nuevo movimiento</h2>
+
+        <form id="formulario" autocomplete="off">
+
+          <div class="tipo">
+            <input type="radio" id="tipoGasto" name="tipo" value="gasto" checked>
+            <label for="tipoGasto">Gasto</label>
+            <input type="radio" id="tipoIngreso" name="tipo" value="ingreso">
+            <label for="tipoIngreso">Ingreso</label>
+          </div>
+
+          <label for="cuenta">Parcela o ganado</label>
+          <select id="cuenta"></select>
+
+          <label for="monto">Monto</label>
+          <input type="number" id="monto" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required>
+
+          <label for="categoria">Categoría</label>
+          <select id="categoria" required></select>
+
+          <!-- Solo aparece cuando la categoría es "Otros gastos" u "Otros ingresos" -->
+          <div id="campoConcepto" hidden>
+            <label for="concepto">Concepto</label>
+            <input type="text" id="concepto" maxlength="60" placeholder="Ej: reparación de cerco">
+          </div>
+
+          <!-- Solo aparece en ingresos -->
+          <div id="campoCantidad" hidden>
+            <label for="cantidad">Cantidad vendida (opcional)</label>
+            <div class="fila">
+              <input type="number" id="cantidad" inputmode="decimal" min="0" step="0.01" placeholder="0">
+              <select id="unidad"></select>
+            </div>
+            <p id="precioUnidad" class="ayuda"></p>
+          </div>
+
+          <label for="fecha">Fecha</label>
+          <input type="date" id="fecha" required>
+
+          <!-- Venta a crédito o insumo fiado -->
+          <div class="casilla">
+            <input type="checkbox" id="esPendiente">
+            <label for="esPendiente" id="etiquetaPendiente">Queda pendiente de cobrar</label>
+          </div>
+          <div id="campoPendiente" hidden>
+            <label for="contraparte" id="etiquetaContraparte">¿Quién debe? (cliente)</label>
+            <input type="text" id="contraparte" maxlength="60" placeholder="Ej: Don Pedro">
+            <label for="vence">Fecha límite de pago</label>
+            <input type="date" id="vence">
+            <p class="ayuda">Si borras la fecha, no saldrá aviso en la agenda.</p>
+          </div>
+
+          <label for="nota">Nota (opcional)</label>
+          <input type="text" id="nota" maxlength="80" placeholder="Ej: 20 bolsas de urea">
+
+          <button type="submit" class="btn-principal">Guardar</button>
+          <p id="aviso" class="aviso" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========== PESTAÑA 2: RESUMEN ========== -->
+    <section id="vista-resumen" class="vista" hidden>
+
+      <div class="panel">
+        <h2>Filtros</h2>
+        <label for="filtroMes">Mes</label>
+        <div class="fila">
+          <input type="month" id="filtroMes">
+          <button type="button" id="btnTodo" class="btn-chico">Ver todo</button>
+        </div>
+        <label for="filtroCuenta">Parcela o ganado</label>
+        <select id="filtroCuenta"></select>
+        <label for="filtroCiclo">Ciclo o temporada</label>
+        <select id="filtroCiclo"></select>
+        <p id="textoCiclo" class="ayuda" hidden></p>
+        <button type="button" id="btnCiclos" class="btn-chico btn-bloque">Administrar ciclos</button>
+      </div>
+
+      <div class="resumen" aria-label="Resumen">
+        <div class="tarjeta ingreso">
+          <span class="etiqueta">Ingresos</span>
+          <strong id="totalIngresos">$0.00</strong>
+        </div>
+        <div class="tarjeta gasto">
+          <span class="etiqueta">Gastos</span>
+          <strong id="totalGastos">$0.00</strong>
+        </div>
+        <div class="tarjeta balance">
+          <span class="etiqueta">Balance</span>
+          <strong id="balance">$0.00</strong>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Por parcela y ganado</h2>
+        <p id="vacioPorCuenta" class="vacio">No hay movimientos con estos filtros.</p>
+        <ul id="listaPorCuenta" class="lista"></ul>
+      </div>
+
+      <div class="panel" id="panelPendientes">
+        <h2>Cuentas por cobrar y por pagar</h2>
+        <p class="ayuda">Lo pendiente de la parcela o ganado elegida arriba, sin importar el mes o ciclo.</p>
+        <div class="resumen">
+          <div class="tarjeta ingreso">
+            <span class="etiqueta">Por cobrar</span>
+            <strong id="totalPorCobrar">$0.00</strong>
+          </div>
+          <div class="tarjeta gasto">
+            <span class="etiqueta">Por pagar</span>
+            <strong id="totalPorPagar">$0.00</strong>
+          </div>
+        </div>
+        <p id="vacioPendientes" class="vacio">No hay cuentas pendientes.</p>
+        <ul id="listaPendientes" class="lista"></ul>
+      </div>
+
+      <div class="panel" id="panelComparar" hidden>
+        <h2>Comparar ciclos</h2>
+        <p class="ayuda">Usa el filtro de parcela o ganado de arriba. Sin filtro, suma todo.</p>
+        <ul id="listaComparar" class="lista"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Movimientos</h2>
+        <p id="vacio" class="vacio">No hay movimientos con estos filtros.</p>
+        <ul id="lista" class="lista"></ul>
+
+        <div class="acciones">
+          <button type="button" id="btnPDF" class="btn-principal chico">Descargar PDF</button>
+          <button type="button" id="btnExportar" class="btn-secundario">Exportar CSV</button>
+          <button type="button" id="btnBorrar" class="btn-peligro">Borrar movimientos</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========== PESTAÑA: CAMPO (aplicaciones, riego y clima) ========== -->
+    <section id="vista-campo" class="vista" hidden>
+
+      <div class="subpestanas">
+        <button type="button" data-seccion="aplicaciones" class="activo" aria-pressed="true">Aplicaciones</button>
+        <button type="button" data-seccion="riego" aria-pressed="false">Riego</button>
+        <button type="button" data-seccion="clima" aria-pressed="false">Clima</button>
+      </div>
+
+      <div class="panel" id="filtrosCampo">
+        <label for="campoFiltroParcela">Ver registros de</label>
+        <select id="campoFiltroParcela"></select>
+        <label for="campoFiltroCiclo">Ciclo o temporada</label>
+        <select id="campoFiltroCiclo"></select>
+      </div>
+
+      <div id="campo-aplicaciones" class="vista">
+        <div class="panel">
+          <h2>Nueva aplicación</h2>
+          <p class="ayuda sin-parcelas">Primero agrega una parcela en "Parcelas y ganado".</p>
+          <p class="ayuda">Esto no registra el gasto. El costo del producto se anota en Registrar.</p>
+          <form id="formAplicacion" autocomplete="off" novalidate>
+            <label for="aplParcela">Parcela</label>
+            <select id="aplParcela"></select>
+            <label for="aplTipo">Tipo de insumo</label>
+            <select id="aplTipo"></select>
+            <label for="aplProducto">Producto</label>
+            <input type="text" id="aplProducto" maxlength="60" list="listaProductos" placeholder="Nombre como viene en la etiqueta">
+            <datalist id="listaProductos"></datalist>
+            <label for="aplDosis">Dosis</label>
+            <div class="fila">
+              <input type="number" id="aplDosis" inputmode="decimal" min="0" step="any" placeholder="0">
+              <select id="aplUnidad" aria-label="Unidad de la dosis"></select>
+            </div>
+            <label for="aplSuperficie">Superficie tratada en hectáreas (opcional)</label>
+            <input type="number" id="aplSuperficie" inputmode="decimal" min="0" step="any">
+            <label for="aplFecha">Día de aplicación</label>
+            <input type="date" id="aplFecha">
+            <label for="aplQuien">¿Quién aplicó?</label>
+            <input type="text" id="aplQuien" maxlength="60" list="listaPersonas" placeholder="Nombre">
+            <datalist id="listaPersonas"></datalist>
+            <label for="aplNota">Nota (opcional)</label>
+            <input type="text" id="aplNota" maxlength="80" placeholder="Ej: contra gusano cogollero">
+            <button type="submit" class="btn-principal">Guardar aplicación</button>
+            <p id="avisoAplicacion" class="aviso" role="status"></p>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Historial de aplicaciones</h2>
+          <p id="vacioAplicaciones" class="vacio">No hay aplicaciones con estos filtros.</p>
+          <ul id="listaAplicaciones" class="lista"></ul>
+          <div class="acciones">
+            <button type="button" id="csvAplicaciones" class="btn-secundario">Exportar CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="campo-riego" class="vista" hidden>
+        <div class="panel">
+          <h2>Nuevo riego</h2>
+          <p class="ayuda sin-parcelas">Primero agrega una parcela en "Parcelas y ganado".</p>
+          <form id="formRiego" autocomplete="off" novalidate>
+            <div class="tipo">
+              <input type="radio" id="riegoProgramado" name="estadoRiego" value="programado" checked>
+              <label for="riegoProgramado">Turno programado</label>
+              <input type="radio" id="riegoHecho" name="estadoRiego" value="hecho">
+              <label for="riegoHecho">Ya se regó</label>
+            </div>
+            <label for="riegoParcela">Parcela</label>
+            <select id="riegoParcela"></select>
+            <label for="riegoFecha">Fecha</label>
+            <input type="date" id="riegoFecha">
+            <label for="riegoHora">Hora de inicio (opcional)</label>
+            <input type="time" id="riegoHora">
+            <label for="riegoHoras">Duración en horas (opcional)</label>
+            <input type="number" id="riegoHoras" inputmode="decimal" min="0" step="any" placeholder="Ej: 12">
+            <label for="riegoCaudal">Caudal en litros por segundo (opcional)</label>
+            <input type="number" id="riegoCaudal" inputmode="decimal" min="0" step="any" placeholder="Ej: 40">
+            <p id="riegoCalculo" class="ayuda"></p>
+            <label for="riegoVolumen">Agua usada en m³ (si la mides)</label>
+            <input type="number" id="riegoVolumen" inputmode="decimal" min="0" step="any" placeholder="Déjalo vacío para usar el cálculo">
+            <label for="riegoQuien">Regador (opcional)</label>
+            <input type="text" id="riegoQuien" maxlength="60" list="listaPersonas">
+            <label for="riegoNota">Nota (opcional)</label>
+            <input type="text" id="riegoNota" maxlength="80">
+            <button type="submit" class="btn-principal">Guardar riego</button>
+            <p id="avisoRiego" class="aviso" role="status"></p>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Turnos programados</h2>
+          <p id="vacioTurnos" class="vacio">No hay turnos pendientes.</p>
+          <ul id="listaTurnos" class="lista"></ul>
+        </div>
+        <div class="panel">
+          <h2>Consumo de agua</h2>
+          <p class="ayuda">Solo suma los riegos ya hechos.</p>
+          <p id="vacioConsumo" class="vacio">Sin riegos hechos con estos filtros.</p>
+          <ul id="listaConsumo" class="lista"></ul>
+        </div>
+        <div class="panel">
+          <h2>Riegos hechos</h2>
+          <p id="vacioRiegos" class="vacio">Sin riegos hechos con estos filtros.</p>
+          <ul id="listaRiegos" class="lista"></ul>
+          <div class="acciones">
+            <button type="button" id="csvRiegos" class="btn-secundario">Exportar CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="campo-clima" class="vista" hidden>
+        <div class="panel">
+          <h2>Ubicación del campo</h2>
+          <p id="textoUbicacion" class="ayuda"></p>
+          <form id="formLugar" autocomplete="off">
+            <label for="buscarLugar">Buscar localidad o municipio</label>
+            <div class="fila">
+              <input type="search" id="buscarLugar" placeholder="Ej: Culiacán">
+              <button type="submit" class="btn-chico">Buscar</button>
+            </div>
+          </form>
+          <button type="button" id="btnMiUbicacion" class="btn-chico btn-bloque">Usar la ubicación de este celular</button>
+          <p id="avisoLugar" class="ayuda" role="status"></p>
+          <ul id="resultadosLugar" class="lista"></ul>
+        </div>
+        <div class="panel" id="panelPronostico" hidden>
+          <h2>Próximos días</h2>
+          <button type="button" id="btnClima" class="btn-chico btn-bloque">Actualizar pronóstico</button>
+          <p id="estadoClima" class="ayuda" role="status"></p>
+          <ul id="listaClima" class="lista"></ul>
+          <p class="ayuda">
+            Es un pronóstico automático y puede fallar. El granizo es especialmente difícil de predecir:
+            que no haya alerta no significa que no vaya a caer. La helada se calcula con la temperatura
+            del aire; a ras de suelo puede hacer más frío.
+          </p>
+          <p class="ayuda">
+            Las alertas solo se ven al abrir la app. Revisa también los avisos oficiales del
+            <a href="https://smn.conagua.gob.mx/" target="_blank" rel="noopener">Servicio Meteorológico Nacional</a>.
+          </p>
+          <p class="ayuda">
+            Datos del clima: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0).
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========== PESTAÑA: AGENDA DE LABORES ========== -->
+    <section id="vista-agenda" class="vista" hidden>
+
+      <div class="panel">
+        <h2>Nueva labor</h2>
+        <p class="ayuda">
+          Los avisos aparecen al abrir la app (arriba y en el botón Agenda).
+          La app no suena ni manda notificaciones cuando está cerrada.
+          Los turnos de riego y los cobros y pagos pendientes con fecha límite también aparecen aquí.
+        </p>
+
+        <form id="formLabor" autocomplete="off">
+          <div class="chips" id="chipsLabor"></div>
+
+          <label for="laborTitulo">¿Qué hay que hacer?</label>
+          <input type="text" id="laborTitulo" maxlength="60" placeholder="Ej: Sembrar maíz" required>
+
+          <label for="laborFecha">Fecha</label>
+          <input type="date" id="laborFecha" required>
+
+          <label for="laborCuenta">Parcela o ganado</label>
+          <select id="laborCuenta"></select>
+
+          <label for="laborNota">Nota (opcional)</label>
+          <input type="text" id="laborNota" maxlength="80" placeholder="Ej: 3 bultos de semilla">
+
+          <button type="submit" class="btn-principal">Agregar a la agenda</button>
+        </form>
+      </div>
+
+      <div id="agendaGrupos"></div>
+      <p id="vacioAgenda" class="vacio">No tienes labores, riegos ni pagos pendientes.</p>
+
+      <div class="panel" id="panelHechas" hidden>
+        <h2>Hechas recientemente</h2>
+        <ul id="listaHechas" class="lista"></ul>
+      </div>
+
+    </section>
+
+    <!-- ========== PESTAÑA 3: PARCELAS Y GANADO ========== -->
+    <section id="vista-cuentas" class="vista" hidden>
+
+      <div class="panel">
+        <h2>Agregar parcela o ganado</h2>
+        <form id="formCuenta" autocomplete="off">
+
+          <div class="tipo">
+            <input type="radio" id="tipoParcela" name="tipoCuenta" value="parcela" checked>
+            <label for="tipoParcela">Parcela</label>
+            <input type="radio" id="tipoGanado" name="tipoCuenta" value="ganado">
+            <label for="tipoGanado">Ganado</label>
+          </div>
+
+          <label for="cuentaNombre">Nombre</label>
+          <input type="text" id="cuentaNombre" maxlength="40" placeholder="Ej: Parcela El Mezquite" required>
+
+          <label for="cuentaTitular">Titular (dueño)</label>
+          <input type="text" id="cuentaTitular" maxlength="60" placeholder="Nombre completo" required>
+
+          <label for="cuentaTamano" id="etiquetaTamano">Superficie (hectáreas)</label>
+          <input type="number" id="cuentaTamano" inputmode="decimal" min="0" step="0.01" placeholder="Ej: 12.5">
+
+          <button type="submit" class="btn-principal">Agregar</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Mis parcelas y ganado</h2>
+        <input type="search" id="buscarCuenta" placeholder="Buscar por parcela, ganado o titular" aria-label="Buscar parcela, ganado o titular" autocomplete="off">
+        <p id="vacioCuentas" class="vacio">Todavía no agregaste ninguna.</p>
+        <p id="sinResultadosCuentas" class="vacio" hidden>No se encontró nada con esa búsqueda.</p>
+        <ul id="listaCuentas" class="lista"></ul>
+      </div>
+
+    </section>
+
+    <!-- ========== VISTA: CICLOS O TEMPORADAS ========== -->
+    <section id="vista-ciclos" class="vista" hidden>
+
+      <div class="panel">
+        <button type="button" id="btnVolverResumen" class="btn-chico">&larr; Volver al resumen</button>
+      </div>
+
+      <div class="panel">
+        <h2 id="tituloCiclo">Nuevo ciclo o temporada</h2>
+        <p class="ayuda">
+          Un ciclo es un periodo con fecha de inicio y de fin (una siembra y su cosecha, una engorda...).
+          Los movimientos entran solos según su fecha: no hay que marcarlos.
+          Toca una sugerencia para llenar el nombre y las fechas; puedes cambiarlas.
+        </p>
+
+        <form id="formCiclo" autocomplete="off">
+          <div class="chips">
+            <button type="button" class="chip" id="sugOI">Otoño-Invierno</button>
+            <button type="button" class="chip" id="sugPV">Primavera-Verano</button>
+          </div>
+
+          <label for="cicloNombre">Nombre</label>
+          <input type="text" id="cicloNombre" maxlength="40" placeholder="Ej: Primavera-Verano 2027" required>
+
+          <label for="cicloInicio">Inicia</label>
+          <input type="date" id="cicloInicio" required>
+
+          <label for="cicloFin">Termina</label>
+          <input type="date" id="cicloFin" required>
+
+          <button type="submit" class="btn-principal" id="btnGuardarCiclo">Agregar ciclo</button>
+          <button type="button" class="btn-chico btn-bloque" id="btnCancelarCiclo" hidden>Cancelar edición</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>Mis ciclos</h2>
+        <p id="vacioCiclos" class="vacio">Todavía no agregaste ningún ciclo.</p>
+        <ul id="listaCiclos" class="lista"></ul>
+      </div>
+
+    </section>
+
+    <!-- ========== PESTAÑA 4: CONFIGURACIÓN ========== -->
+    <section id="vista-config" class="vista" hidden>
+      <div class="panel">
+        <h2>Ajustes: datos del dueño de la aplicación</h2>
+        <p class="ayuda">
+          Estos datos aparecen en la presentación de los PDF que se entregan a los titulares.
+          Se guardan solo en este celular.
+        </p>
+
+        <form id="formConfig" autocomplete="off">
+          <label for="confNombre">Nombre completo</label>
+          <input type="text" id="confNombre" maxlength="60" placeholder="Nombre y apellidos" required>
+
+          <label for="confTelefono">Teléfono</label>
+          <input type="tel" id="confTelefono" inputmode="tel" maxlength="20" placeholder="Ej: 669 123 4567" required>
+
+          <label for="confRfc">RFC (opcional)</label>
+          <input type="text" id="confRfc" maxlength="18" placeholder="12 o 13 caracteres" autocapitalize="characters">
+
+          <label for="confDireccion">Dirección de casa</label>
+          <textarea id="confDireccion" rows="2" maxlength="120" placeholder="Calle, número, colonia, localidad" required></textarea>
+
+          <button type="submit" class="btn-principal">Guardar datos</button>
+          <p id="avisoConfig" class="aviso" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="menu" aria-label="Secciones">
+    <button type="button" data-vista="registrar" class="activo">Registrar</button>
+    <button type="button" data-vista="resumen">Resumen</button>
+    <button type="button" data-vista="campo">Campo</button>
+    <button type="button" data-vista="agenda">Agenda<span id="insignia" class="insignia" hidden></span></button>
+    <button type="button" data-vista="cuentas">Parcelas y ganado</button>
+    <button type="button" data-vista="config">Ajustes</button>
+  </nav>
+
+  <script src="pdf.js"></script>
+  <script src="campo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

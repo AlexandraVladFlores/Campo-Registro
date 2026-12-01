@@ -1,0 +1,460 @@
+:root {
+  --verde: #2f6b3a;
+  --verde-oscuro: #1f4a28;
+  --tierra: #8a5a2b;
+  --fondo: #f4f1e8;
+  --papel: #ffffff;
+  --texto: #25302a;
+  --suave: #6b756e;
+  --borde: #d9d4c4;
+  --ingreso: #2f6b3a;
+  --gasto: #b3402f;
+  --radio: 12px;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.4;
+  padding-bottom: 90px; /* espacio para el menú de abajo */
+}
+
+/* Barra superior */
+.barra {
+  background: var(--verde);
+  color: #fff;
+  padding: 14px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.barra h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.vista {
+  display: grid;
+  gap: 16px;
+}
+
+/* Menú inferior */
+.menu {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  background: #fff;
+  border-top: 1px solid var(--borde);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 20;
+}
+
+.menu button {
+  background: transparent;
+  color: var(--suave);
+  font-weight: 600;
+  font-size: 0.68rem;
+  padding: 15px 1px;
+  min-width: 0;
+  border-radius: 0;
+  border-top: 3px solid transparent;
+  position: relative;
+}
+
+.menu button.activo {
+  color: var(--verde-oscuro);
+  border-top-color: var(--verde);
+}
+
+/* Resumen */
+.resumen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tarjeta {
+  background: var(--papel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tarjeta .etiqueta { font-size: 0.8rem; color: var(--suave); }
+.tarjeta strong { font-size: 1.15rem; }
+
+.tarjeta.ingreso strong { color: var(--ingreso); }
+.tarjeta.gasto strong { color: var(--gasto); }
+
+.tarjeta.balance {
+  grid-column: 1 / -1;
+  background: var(--verde-oscuro);
+  border-color: var(--verde-oscuro);
+}
+.tarjeta.balance .etiqueta { color: #cfe0d2; }
+.tarjeta.balance strong { color: #fff; font-size: 1.6rem; }
+.tarjeta.balance.negativo strong { color: #ffc9bf; }
+
+/* Paneles */
+.panel {
+  background: var(--papel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 16px;
+}
+
+.panel h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  color: var(--verde-oscuro);
+}
+
+/* Formularios */
+form { display: grid; gap: 6px; }
+
+label {
+  font-size: 0.85rem;
+  color: var(--suave);
+  display: block;
+  margin-top: 6px;
+}
+
+input[type="number"],
+input[type="date"],
+input[type="month"],
+input[type="text"],
+input[type="tel"],
+input[type="search"],
+input[type="time"],
+textarea,
+select {
+  width: 100%;
+  padding: 12px;
+  font-size: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--texto);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid var(--verde);
+  outline-offset: 1px;
+}
+
+.fila {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.fila input { flex: 1; min-width: 0; }
+.fila select { flex: 0 0 110px; width: 110px; }
+#aplUnidad { flex-basis: 175px; width: 175px; }
+
+/* Selector de dos opciones (Gasto/Ingreso, Parcela/Ganado) */
+.tipo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.tipo input { position: absolute; opacity: 0; pointer-events: none; }
+
+.tipo label {
+  margin: 0;
+  text-align: center;
+  padding: 12px;
+  border: 2px solid var(--borde);
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--suave);
+  cursor: pointer;
+}
+
+.tipo input:checked + label {
+  border-color: var(--verde);
+  background: #e6f2e8;
+  color: var(--verde-oscuro);
+}
+
+.tipo input#tipoGasto:checked + label {
+  border-color: var(--gasto);
+  background: #fbe9e6;
+  color: var(--gasto);
+}
+
+.tipo input:focus-visible + label {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+/* Botones */
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  border: none;
+}
+
+.btn-principal {
+  margin-top: 12px;
+  padding: 14px;
+  background: var(--verde);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.btn-principal:active { background: var(--verde-oscuro); }
+.btn-principal.chico { margin-top: 0; padding: 10px 14px; font-size: 1rem; }
+
+.btn-chico {
+  padding: 12px;
+  background: #fff;
+  color: var(--verde-oscuro);
+  font-weight: 600;
+  border: 1px solid var(--verde);
+}
+
+.btn-secundario {
+  padding: 10px 14px;
+  background: #fff;
+  color: var(--verde-oscuro);
+  border: 1px solid var(--verde);
+  font-weight: 600;
+}
+
+.btn-peligro {
+  padding: 10px 14px;
+  background: #fff;
+  color: var(--gasto);
+  border: 1px solid var(--gasto);
+  font-weight: 600;
+}
+
+.aviso {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  text-align: center;
+  color: var(--verde);
+  font-weight: 600;
+}
+
+/* Listas */
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Movimiento */
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.item:last-child { border-bottom: none; }
+
+.item .cat { font-weight: 600; word-break: break-word; }
+.item .detalle { font-size: 0.8rem; color: var(--suave); word-break: break-word; }
+
+.item .monto { font-weight: 700; white-space: nowrap; }
+.item.ingreso .monto { color: var(--ingreso); }
+.item.gasto .monto { color: var(--gasto); }
+
+.btn-borrar {
+  background: transparent;
+  color: var(--suave);
+  font-size: 1.3rem;
+  line-height: 1;
+  padding: 6px 10px;
+}
+.btn-borrar:hover { color: var(--gasto); }
+
+/* Resumen por parcela / ganado */
+.fila-cuenta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.fila-cuenta:last-child { border-bottom: none; }
+
+.fila-cuenta .nombre { font-weight: 600; word-break: break-word; }
+.fila-cuenta .sub { font-size: 0.8rem; color: var(--suave); word-break: break-word; }
+
+.cifras { text-align: right; font-size: 0.9rem; white-space: nowrap; }
+.cifras .g { color: var(--gasto); font-weight: 600; }
+.cifras .i { color: var(--ingreso); font-weight: 600; }
+
+/* Administrar parcelas y ganado */
+.cuenta-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.cuenta-item:last-child { border-bottom: none; }
+
+.cuenta-item .nombre { font-weight: 600; word-break: break-word; }
+.cuenta-item .sub { font-size: 0.85rem; color: var(--suave); word-break: break-word; }
+
+.cuenta-item .botones {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.btn-mini {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  background: #fff;
+  border: 1px solid var(--borde);
+  color: var(--texto);
+}
+.btn-mini.rojo { color: var(--gasto); border-color: var(--gasto); }
+
+.vacio {
+  color: var(--suave);
+  text-align: center;
+  padding: 12px 0;
+  margin: 0;
+}
+
+.acciones {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+textarea {
+  font-family: inherit;
+  resize: vertical;
+}
+
+.ayuda {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--suave);
+}
+
+/* ---------- Agenda de labores ---------- */
+.banner {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  background: #fff3cd;
+  color: #6b4e00;
+  border-bottom: 1px solid #e6d28a;
+  border-radius: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: left;
+}
+.banner.urgente { background: #fbe9e6; color: var(--gasto); border-bottom-color: #e8b9b0; }
+
+.insignia {
+  position: absolute;
+  top: 6px;
+  right: 50%;
+  margin-right: -26px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: var(--gasto);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  background: #e6f2e8;
+  color: var(--verde-oscuro);
+  border: 1px solid var(--verde);
+}
+
+.grupo-labores { margin-bottom: 16px; }
+.grupo-labores h2.atrasadas { color: var(--gasto); }
+
+.labor {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.labor:last-child { border-bottom: none; }
+.labor .cat { font-weight: 600; word-break: break-word; }
+.labor .detalle { font-size: 0.8rem; color: var(--suave); word-break: break-word; }
+.labor.atrasada .cat { color: var(--gasto); }
+.labor.hecha .cat { text-decoration: line-through; color: var(--suave); }
+.labor .botones { display: flex; gap: 8px; margin-top: 6px; }
+.btn-mini.verde { color: #fff; background: var(--verde); border-color: var(--verde); }
+
+#buscarCuenta { margin-bottom: 8px; -webkit-appearance: none; appearance: none; }
+
+/* ---------- Ciclos ---------- */
+.btn-bloque { display: block; width: 100%; margin-top: 10px; }
+.tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #e6f2e8;
+  color: var(--verde-oscuro);
+  font-size: 0.7rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+/* ---------- Cuentas por cobrar y por pagar ---------- */
+.casilla { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.casilla input { width: 22px; height: 22px; flex: 0 0 22px; accent-color: var(--verde); }
+.casilla label { margin: 0; font-size: 1rem; color: var(--texto); font-weight: 600; }
+
+.tag.pend { background: #fff3cd; color: #6b4e00; }
+
+.panel .resumen { margin-bottom: 8px; }
+.fila-cuenta .botones { display: flex; gap: 8px; margin-top: 8px; }
+.fila-cuenta.atrasada .nombre { color: var(--gasto); }
+/* ---------- Campo: aplicaciones, riego y clima ---------- */
+.subpestanas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.subpestanas button {
+  padding: 12px 4px;
+  background: #fff;
+  color: var(--suave);
+  border: 2px solid var(--borde);
+  font-weight: 600;
+}
+.subpestanas button.activo { border-color: var(--verde); background: #e6f2e8; color: var(--verde-oscuro); }
+.alerta { padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; }
+.alerta.amarilla { background: #fff3cd; color: #6b4e00; }
+.alerta.roja { background: #fbe9e6; color: var(--gasto); }
